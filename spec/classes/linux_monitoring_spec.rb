@@ -60,6 +60,12 @@ describe 'shared_infra::linux_monitoring' do
     it { is_expected.to contain_archive('/tmp/systemd_exporter.tgz') }
     it { is_expected.to contain_file('/etc/systemd/system/systemd_exporter.service') }
     it { is_expected.to contain_service('systemd_exporter.service').with_ensure('running') }
+    it {
+      is_expected.to contain_exec('systemd-exporter-chmod').with(
+        'refreshonly' => true,
+        'subscribe'   => 'Archive[/tmp/systemd_exporter.tgz]',
+      )
+    }
     it { is_expected.not_to contain_docker__run('cadvisor') }
     it { is_expected.not_to contain_docker__run('systemd-exporter') }
   end

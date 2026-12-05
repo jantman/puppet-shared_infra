@@ -133,9 +133,12 @@ class shared_infra::linux_monitoring (
       ensure => running,
       enable => true,
     }
+    # Only after the archive extracts a new binary; without refreshonly this
+    # ran (and reported a change) on every puppet run.
     exec {'systemd-exporter-chmod':
-      command   => '/usr/bin/chmod 0755 /usr/local/bin/systemd_exporter',
-      subscribe => Archive['/tmp/systemd_exporter.tgz'],
+      command     => '/usr/bin/chmod 0755 /usr/local/bin/systemd_exporter',
+      refreshonly => true,
+      subscribe   => Archive['/tmp/systemd_exporter.tgz'],
     }
   }
 
