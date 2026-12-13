@@ -2,15 +2,15 @@
 class shared_infra::monitoring (
   String $docker_net,
   # Prometheus
-  String $prometheus_image = 'prom/prometheus:v3.16.0',
+  String $prometheus_image = 'prom/prometheus:v3.17.0',
   String $prometheus_config_source,
   String $prometheus_external_url,
   Array[String] $prometheus_extra_params = [],
   Optional[String] $prometheus_retention = undef,
   Optional[String] $prometheus_log_level = undef,
   # Grafana
-  String $grafana_image = 'grafana/grafana:13.2.5',
-  String $grafana_renderer_image = 'grafana/grafana-image-renderer:v5.12.10',
+  String $grafana_image = 'grafana/grafana:13.2.8',
+  String $grafana_renderer_image = 'grafana/grafana-image-renderer:v5.12.14',
   String $grafana_db_password,
   Array[String] $grafana_env,
   String $grafana_net = $docker_net,
@@ -28,7 +28,7 @@ class shared_infra::monitoring (
   String $ping_exporter_image = 'czerwonk/ping_exporter:1.3.1',
   String $ping_exporter_config_source,
   # Loki
-  String $loki_image = 'grafana/loki:3.7.3',
+  String $loki_image = 'grafana/loki:3.7.11',
   String $loki_config_source,
 ) {
 

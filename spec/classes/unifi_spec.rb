@@ -36,7 +36,7 @@ describe 'shared_infra::unifi' do
     # MongoDB container (defaults)
     it {
       is_expected.to contain_docker__run('unifi-mongodb').with(
-        'image' => 'mongo:7.0.40-jammy',
+        'image' => 'mongo:7.0.50-jammy',
         'net'   => 'custom',
       )
     }

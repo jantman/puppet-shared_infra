@@ -7,7 +7,7 @@ class shared_infra::unifi (
   String $logs_loki_log_host,
   String $docker_net = 'custom',
   String $unifi_image_tag = '10.6.109-ls153',
-  String $mongo_image = 'mongo:7.0.40-jammy',
+  String $mongo_image = 'mongo:7.0.50-jammy',
   Optional[String] $mongo_command = undef,
   Optional[String] $mongo_hostname = undef,
   String $config_dir = '/opt/unifi8',
