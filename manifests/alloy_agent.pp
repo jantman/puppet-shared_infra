@@ -183,12 +183,14 @@ class shared_infra::alloy_agent(
     }
 
     if $manage_firewall {
-      firewall {'446 alloy-agent tcp 12345':
-        proto   => 'tcp',
-        dport   => '12345',
-        jump    => 'accept',
-        source  => $firewall_source,
-        require => Service['alloy'],
+      # A chaining arrow, not require: an explicit require would replace a caller's
+      # Firewall { require => ... } default.
+      Service['alloy']
+      -> firewall {'446 alloy-agent tcp 12345':
+        proto  => 'tcp',
+        dport  => '12345',
+        jump   => 'accept',
+        source => $firewall_source,
       }
     }
   }
