@@ -10,7 +10,7 @@ describe 'shared_infra::glpi' do
     let(:params) { required_params }
 
     it { is_expected.to compile }
-    it { is_expected.to contain_mysql_database('glpi').with('charset' => 'utf8mb3', 'collate' => 'utf8mb3_unicode_ci') }
+    it { is_expected.to contain_mysql_database('glpi').with('charset' => 'utf8mb4', 'collate' => 'utf8mb4_unicode_ci') }
     it { is_expected.to contain_mysql_user('glpi@%') }
     it { is_expected.to contain_mysql_grant('glpi@%/glpi.*').with('privileges' => ['ALL']) }
     it { is_expected.to contain_mysql_grant('glpi@%/mysql.time_zone_name').with('privileges' => ['SELECT']) }
@@ -18,12 +18,28 @@ describe 'shared_infra::glpi' do
     it { is_expected.to contain_file('/opt/glpi/data').with('ensure' => 'directory') }
     it { is_expected.to contain_file('/opt/glpi/log').with('ensure' => 'directory') }
     it { is_expected.to contain_file('/opt/glpi/config').with('ensure' => 'directory') }
+    it { is_expected.to contain_file('/opt/glpi/data/files').with('ensure' => 'directory', 'owner' => 33) }
+    it { is_expected.to contain_file('/opt/glpi/marketplace').with('ensure' => 'directory', 'owner' => 33) }
+    it { is_expected.to contain_file('/opt/glpi/config/local_define.php').with('ensure' => 'absent') }
     it {
       is_expected.to contain_docker__run('glpi').with(
-        'image' => 'ghcr.io/jantman/docker-glpi:v0.1.0',
-        'ports' => ['8088:80'],
+        'image'   => 'ghcr.io/jantman/docker-glpi:v1.0.0',
+        'ports'   => ['8088:80'],
+        'volumes' => [
+          '/opt/glpi/config:/var/glpi/config',
+          '/opt/glpi/data/files:/var/glpi/files',
+          '/opt/glpi/log:/var/glpi/logs',
+          '/opt/glpi/marketplace:/var/glpi/marketplace',
+        ],
       )
     }
+    it { expect(catalogue.resource('Docker::Run', 'glpi')[:env]).to include('GLPI_DB_HOST=mariadb', 'GLPI_DB_PORT=3306', 'GLPI_DB_NAME=glpi') }
+
+    # The official image's entrypoint otherwise runs `database:update` on every
+    # start (so an image bump would migrate the database unattended, with no
+    # backup) and `database:install` whenever `db:check` cannot reach the
+    # database. Both must stay off.
+    it { expect(catalogue.resource('Docker::Run', 'glpi')[:env]).to include('GLPI_SKIP_AUTOUPDATE=true', 'GLPI_SKIP_AUTOINSTALL=true') }
     it { is_expected.not_to contain_firewall('441 glpi tcp 8088') }
   end
 
