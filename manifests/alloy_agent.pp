@@ -31,9 +31,12 @@
 # @param additional_config Alloy config appended to the generated one. Its components send
 #   to loki.write.default.receiver. A loki.source.file in it should set
 #   legacy_positions_file = "/var/lib/alloy/data/promtail-positions.yaml" to resume from
-#   Promtail's offsets.
+#   Promtail's offsets. Don't reuse the generated component names (loki.write "default",
+#   "journal", "varlog"). In binary mode the whole config is checked with `alloy validate`
+#   before Promtail is removed; in Docker mode it is not checked until the container starts.
 # @param additional_mounts Extra container volumes (Docker only).
-# @param additional_ports Extra published container ports (Docker only).
+# @param additional_ports Extra published container ports (Docker only). :12345 is not
+#   published by default; add '12345:12345' if Prometheus is not on docker_net.
 # @param manage_firewall Open :12345 to firewall_source (binary only).
 # @param firewall_source Source for that rule.
 # @param promtail_docker How Promtail ran here, for its removal.
@@ -162,12 +165,16 @@ class shared_infra::alloy_agent(
       before => Class['shared_infra::promtail_absent'],
     }
     -> file {'/etc/alloy/config.alloy':
-      ensure  => file,
-      owner   => 'root',
-      group   => 'root',
-      mode    => '0644',
-      content => $config,
-      notify  => Service['alloy'],
+      ensure       => file,
+      owner        => 'root',
+      group        => 'root',
+      mode         => '0644',
+      content      => $config,
+      # A config Alloy rejects is never written, and Promtail stays: the unit is
+      # Type=simple, so a bad config would otherwise "start" and then crash-loop.
+      validate_cmd => '/usr/local/bin/alloy validate %',
+      notify       => Service['alloy'],
+      before       => Class['shared_infra::promtail_absent'],
     }
     -> file {'/etc/systemd/system/alloy.service':
       ensure => file,

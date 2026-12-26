@@ -45,6 +45,13 @@ describe 'shared_infra::alloy_agent' do
       it { is_expected.to contain_file('/usr/local/bin/alloy').with_ensure('link').with_target("/opt/alloy/v1.23.0/alloy-linux-#{arch}") }
       # A failed download must leave Promtail running, not the host with no shipper.
       it { is_expected.to contain_file('/usr/local/bin/alloy').that_comes_before('Class[shared_infra::promtail_absent]') }
+      # ...and so must a config Alloy rejects.
+      it do
+        is_expected.to contain_file('/etc/alloy/config.alloy').
+          with_validate_cmd('/usr/local/bin/alloy validate %').
+          that_requires('File[/usr/local/bin/alloy]').
+          that_comes_before('Class[shared_infra::promtail_absent]')
+      end
       it { is_expected.to contain_file('/etc/systemd/system/alloy.service').with_source('puppet:///modules/shared_infra/alloy_agent/alloy.service') }
       it { is_expected.to contain_service('alloy').with_ensure('running').with_enable(true) }
       it { is_expected.not_to contain_docker__run('alloy-agent') }
@@ -73,7 +80,9 @@ describe 'shared_infra::alloy_agent' do
 
   context 'binary with firewall' do
     let(:facts) { facts_for('aarch64', 'aarch64') }
-    let(:pre_condition) { 'include shared_infra::base' }
+    # A caller's Firewall default, like a site.pp ordering rules after its pre chain. An
+    # explicit require on the rule would replace it rather than add to it.
+    let(:pre_condition) { "include shared_infra::base\nFirewall { require => Class['shared_infra::base'] }" }
     let(:params) { super().merge('manage_firewall' => true, 'firewall_source' => '10.0.0.5') }
 
     it { is_expected.to compile.with_all_deps }
@@ -81,6 +90,7 @@ describe 'shared_infra::alloy_agent' do
       is_expected.to contain_firewall('446 alloy-agent tcp 12345').
         with_dport('12345').with_source('10.0.0.5').that_requires('Service[alloy]')
     end
+    it { is_expected.to contain_firewall('446 alloy-agent tcp 12345').that_requires('Class[shared_infra::base]') }
   end
 
   context 'default config' do
@@ -171,5 +181,6 @@ describe 'shared_infra::alloy_agent' do
     it { is_expected.to contain_service('alloy') }
     it { is_expected.to contain_docker__run('promtail').with_ensure('absent') }
     it { is_expected.not_to contain_service('promtail') }
+    it { is_expected.to contain_file('/usr/local/bin/alloy').that_comes_before('Class[shared_infra::promtail_absent]') }
   end
 end

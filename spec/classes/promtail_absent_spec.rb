@@ -25,6 +25,13 @@ describe 'shared_infra::promtail_absent' do
     it { is_expected.not_to contain_file('/opt/promtail') }
   end
 
+  context 'binary Promtail on a stock Debian arm64 host' do
+    let(:facts) { super().merge('os' => super()['os'].merge('architecture' => 'arm64')) }
+
+    it { is_expected.to compile.with_all_deps }
+    it { is_expected.to contain_file('/usr/local/bin/promtail-linux-arm64').with_ensure('absent') }
+  end
+
   context 'Promtail container with its firewall rule' do
     let(:pre_condition) { "include shared_infra::base\ninclude docker" }
     let(:params) { { 'docker' => true, 'manage_firewall' => true } }

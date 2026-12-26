@@ -1,9 +1,10 @@
 # managed by shared_infra::alloy_agent
 #
-# Host log shipping to Loki (issue #127). Runs as root, like the Promtail it replaces: a
+# Host log shipping to Loki. Runs as root, like the Promtail it replaces: a
 # user outside adm and systemd-journal starts cleanly and ships nothing, and some
 # /var/log/**/*.log files are root-only. :12345 is Alloy's own HTTP server (metrics and
-# UI), firewalled to the Prometheus host by Firewall['446 alloy-agent tcp 12345'].
+# UI); with manage_firewall, Firewall['446 alloy-agent tcp 12345'] opens it to
+# firewall_source.
 [Unit]
 Description=Grafana Alloy host log shipping
 Wants=network-online.target

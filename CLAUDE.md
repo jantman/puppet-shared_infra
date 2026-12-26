@@ -60,7 +60,7 @@ Ruby 3.4 requires explicit `require` for syslog, ostruct, and benchmark gems (ha
 
 - **Labels are a contract** with the callers' alerts and dashboards: they must stay what `shared_infra::promtail` sent. A change breaks queries with no error anywhere.
 - **The journal hand-over is `promtail-handover.sh`**, not Alloy's `legacy_position` block, which in v1.23.0 stores the cursor under labels `"{}"` while the tailer reads `""`, so Alloy re-reads 12 h of journal. File sources use `legacy_positions_file`, which works. `files/alloy_agent/test_promtail_handover.py` pins the file Alloy needs.
-- **Order on the first run:** the new binary (or start script) is in place, then Promtail stops, then the hand-over, then Alloy starts, then `/opt/promtail` goes. A failed download must leave Promtail running.
+- **Order on the first run:** the new binary (or start script) is in place, then Promtail stops, then the hand-over, then Alloy starts, then `/opt/promtail` goes. In binary mode a failed download, or a config `alloy validate` rejects, must leave Promtail running; in Docker mode Promtail goes once the start script is written, before the image is pulled.
 - **Version bumps change three things together:** `$alloy_version`, the per-arch checksums, and the versioned `/opt/alloy/v<version>/` that `creates` names. Downloads go to `/opt/alloy` (`temp_dir`), never tmpfs `/tmp`.
 - **Runs as root**: a user outside `adm`/`systemd-journal` starts fine and ships nothing.
 - **A firewalled `:12345` needs the binary**: Docker-published ports bypass INPUT.
