@@ -3,3 +3,5 @@ pkg/
 vendor/
 .bundle/
 Gemfile.lock
+__pycache__/
+*.pyc

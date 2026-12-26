@@ -7,7 +7,9 @@ Shared Puppet infrastructure classes used by both [privatepuppet](https://github
 - `shared_infra` - Empty anchor class
 - `shared_infra::base` - Shared base resources (/root/bin, systemd-reload exec)
 - `shared_infra::docker_net` - Docker bridge network named 'custom'
-- `shared_infra::promtail` - Promtail log shipping agent (Docker or binary)
+- `shared_infra::promtail` - Promtail log shipping agent (Docker or binary). Promtail is end of life; use `shared_infra::alloy_agent`
+- `shared_infra::alloy_agent` - Grafana Alloy log shipping agent (Docker or binary), the same labels as `shared_infra::promtail`, replacing it in place: it removes Promtail and hands over its read positions
+- `shared_infra::promtail_absent` - Removes `shared_infra::promtail`'s Promtail (declared by `alloy_agent`)
 - `shared_infra::linux_monitoring` - node-exporter, cAdvisor, systemd-exporter
 - `shared_infra::nginx_revproxy` - Nginx reverse proxy in Docker
 - `shared_infra::monitoring` - Full monitoring stack (Prometheus, Grafana, Alertmanager, Loki, Ping Exporter)
