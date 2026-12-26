@@ -36,3 +36,16 @@ jobs:
         run: r10k puppetfile install --verbose --moduledir=spec/fixtures/r10k
       - name: Run specs
         run: rake spec
+
+  python-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Install pytest
+        run: pip install pytest
+      # Stdlib and sh only, so it never skips.
+      - name: promtail-handover.sh tests
+        run: python -m pytest -v files/alloy_agent/test_promtail_handover.py

@@ -1,0 +1,84 @@
+<%- |
+  String           $host,
+  String           $loki_url,
+  Boolean          $scrape_journald,
+  Boolean          $scrape_varlog,
+  Optional[String] $additional_config,
+| -%>
+// managed by shared_infra::alloy_agent -- edit templates/alloy_agent/config.alloy.epp
+//
+// Host log shipping. The labels are the ones shared_infra::promtail sent: alerts and
+// dashboards select on them, and a change breaks them with no error anywhere.
+//
+// legacy_positions_file is the copy of Promtail's positions file that promtail-handover.sh
+// placed in the storage directory. Each file source converts it once, on its first start,
+// and never again once it has its own positions; on a host that never ran Promtail it is
+// absent and ignored. The journal's cursor is handed over by the script instead, because
+// Alloy v1.23.0's legacy_position conversion never takes effect.
+
+logging {
+  level  = "info"
+  format = "logfmt"
+}
+
+// additional_config components send here: forward_to = [loki.write.default.receiver]
+loki.write "default" {
+  endpoint {
+    url = "<%= $loki_url %>"
+  }
+}
+<%- if $scrape_varlog { -%>
+
+// /var/log/**/*.log -> {job="varlog", host, filename}
+local.file_match "varlog" {
+  path_targets = [{
+    "__path__" = "/var/log/**/*.log",
+    "job"      = "varlog",
+    "host"     = "<%= $host %>",
+  }]
+}
+
+loki.source.file "varlog" {
+  targets               = local.file_match.varlog.targets
+  forward_to            = [loki.write.default.receiver]
+  legacy_positions_file = "/var/lib/alloy/data/promtail-positions.yaml"
+}
+<%- } -%>
+<%- if $scrape_journald { -%>
+
+// journal -> {job="systemd-journal", host, unit, nodename, syslog_identifier}. An entry
+// without a field gets no label for it (kernel lines have no unit), as with Promtail.
+discovery.relabel "journal" {
+  targets = []
+
+  rule {
+    source_labels = ["__journal__systemd_unit"]
+    target_label  = "unit"
+  }
+
+  rule {
+    source_labels = ["__journal__hostname"]
+    target_label  = "nodename"
+  }
+
+  rule {
+    source_labels = ["__journal_syslog_identifier"]
+    target_label  = "syslog_identifier"
+  }
+}
+
+loki.source.journal "journal" {
+  max_age       = "12h"
+  relabel_rules = discovery.relabel.journal.rules
+  forward_to    = [loki.write.default.receiver]
+  labels        = {
+    job  = "systemd-journal",
+    host = "<%= $host %>",
+  }
+}
+<%- } -%>
+<%- if $additional_config { -%>
+
+// additional_config, from the caller
+<%= $additional_config %>
+<%- } -%>
