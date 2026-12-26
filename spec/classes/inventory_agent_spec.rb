@@ -78,4 +78,35 @@ describe 'shared_infra::inventory_agent' do
     it { is_expected.to compile }
     it { is_expected.to contain_exec('initial-inventory').with_command('/usr/bin/fusioninventory-agent -s http://glpi.example.com:9090/') }
   end
+
+  context 'with basic auth credentials' do
+    let(:params) { super().merge('user' => 'agent', 'password' => 's3cret') }
+
+    it { is_expected.to compile }
+    it { is_expected.to contain_file('/etc/systemd/system/inventory-agent.service').with_mode('0600') }
+    it {
+      is_expected.to contain_file('/etc/systemd/system/inventory-agent.service')
+        .with_content(%r{^ExecStart=/usr/bin/fusioninventory-agent -s http://glpi\.example\.com:8088/ -u agent -p s3cret$})
+    }
+    it { is_expected.to contain_exec('initial-inventory').with_command('/usr/bin/fusioninventory-agent -s http://glpi.example.com:8088/ -u agent -p s3cret') }
+  end
+
+  context 'without credentials' do
+    it {
+      is_expected.to contain_file('/etc/systemd/system/inventory-agent.service')
+        .with_content(%r{^ExecStart=/usr/bin/fusioninventory-agent -s http://glpi\.example\.com:8088/$})
+    }
+  end
+
+  context 'with only a user' do
+    let(:params) { super().merge('user' => 'agent') }
+
+    it { is_expected.to compile.and_raise_error(%r{set both user and password}) }
+  end
+
+  context 'with a password that would need shell quoting' do
+    let(:params) { super().merge('user' => 'agent', 'password' => 'a b') }
+
+    it { is_expected.to compile.and_raise_error(%r{password}) }
+  end
 end
